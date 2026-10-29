@@ -28,7 +28,7 @@ description='''Notes and checklists inside Minecraft, with coordinates and pinne
 [[dependencies.mneme]]
     modId="proteus"
     mandatory=true
-    versionRange="[1.0.0,)"
+    versionRange="[1.1.0,)"
     ordering="NONE"
     side="BOTH"
 
