@@ -18,7 +18,6 @@ final class CalculatorPage {
     private static final int GAP = 6;
     private static final int ROW = 20;
     private static final int ENTRY = 24;
-    private static final int ERROR = 0xFFEF4444;
     private static final String INPUT = "calc-input";
 
     private final Gui gui;
@@ -82,7 +81,7 @@ final class CalculatorPage {
             fade.scale(1.5f, 1.5f);
             gui.text(shown, 0, 0, valid ? theme.titleColor() : theme.textDisabled());
             fade.pop();
-            gui.text(gui.fit(detail, iw - 24), ix + 12, y + 30, valid ? theme.textSecondary() : ERROR);
+            gui.text(gui.fit(detail, iw - 24), ix + 12, y + 30, valid ? theme.textSecondary() : theme.danger());
         }
         y += cardHeight + GAP;
 

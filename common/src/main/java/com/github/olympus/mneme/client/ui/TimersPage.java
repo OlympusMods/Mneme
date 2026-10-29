@@ -15,7 +15,6 @@ final class TimersPage {
     private static final int GAP = 6;
     private static final int ROW = 20;
     private static final int ENTRY = 34;
-    private static final int ERROR = 0xFFEF4444;
     private static final String NAME = "timer-name";
     private static final String TIME = "timer-time";
     private static final String[] PRESETS = {"1m", "5m", "10m", "30m", "1h"};
@@ -64,7 +63,7 @@ final class TimersPage {
         }
         y += ROW + GAP;
         if (invalid) {
-            gui.text(text("mneme.timers.invalid"), ix + 2, y, ERROR);
+            gui.text(text("mneme.timers.invalid"), ix + 2, y, gui.theme().danger());
             y += 12;
         }
 

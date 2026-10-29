@@ -19,7 +19,6 @@ final class MacrosPage {
     private static final int GAP = 6;
     private static final int ROW = 20;
     private static final int ENTRY = 32;
-    private static final int ERROR = 0xFFEF4444;
     private static final String NAME = "macro-name";
     private static final String BODY = "macro-script";
     private static final String INTERVAL = "macro-interval";
@@ -174,7 +173,7 @@ final class MacrosPage {
             store.markDirty();
         }
         if (errorHeight > 0) {
-            gui.text(gui.fit(script.errors().get(0), iw - 4), ix + 2, y + bodyHeight + 3, ERROR);
+            gui.text(gui.fit(script.errors().get(0), iw - 4), ix + 2, y + bodyHeight + 3, gui.theme().danger());
         }
     }
 
