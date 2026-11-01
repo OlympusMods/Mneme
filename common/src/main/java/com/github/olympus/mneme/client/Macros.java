@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 public final class Macros {
     private record Active(ScriptRun run, Map<String, String> variables) {
@@ -129,12 +128,11 @@ public final class Macros {
     }
 
     private static void pollKeys(Minecraft minecraft) {
-        long window = GLFW.glfwGetCurrentContext();
         for (Macro macro : MnemeData.macros().all()) {
             if (macro.trigger() != Trigger.KEY || macro.key() <= 0 || !macro.enabled()) {
                 continue;
             }
-            boolean down = GLFW.glfwGetKey(window, macro.key()) == GLFW.GLFW_PRESS;
+            boolean down = KeyInput.down(minecraft, macro.key());
             boolean was = HELD.contains(macro.id());
             if (down && !was && Compat.screen(minecraft) == null) {
                 start(macro);

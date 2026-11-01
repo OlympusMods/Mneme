@@ -1,5 +1,6 @@
 package com.github.olympus.mneme.client.ui;
 
+import com.github.olympus.mneme.client.KeyInput;
 import com.github.olympus.mneme.client.Macros;
 import com.github.olympus.mneme.core.macro.ChatSource;
 import com.github.olympus.mneme.core.macro.Macro;
@@ -10,10 +11,8 @@ import com.github.olympus.proteus.client.ui.ButtonKind;
 import com.github.olympus.proteus.client.ui.FadeCanvas;
 import com.github.olympus.proteus.client.ui.Gui;
 import com.github.olympus.proteus.client.ui.Theme;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 final class MacrosPage {
     private static final int GAP = 6;
@@ -45,7 +44,7 @@ final class MacrosPage {
     }
 
     void capture(int key) {
-        current.setKey(key == GLFW.GLFW_KEY_ESCAPE ? 0 : key);
+        current.setKey(key == KeyInput.escape() ? 0 : key);
         store.markDirty();
         capturing = false;
     }
@@ -247,7 +246,7 @@ final class MacrosPage {
     }
 
     private static String keyName(int key) {
-        return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
+        return KeyInput.name(key);
     }
 
     private static String text(String key, Object... arguments) {
