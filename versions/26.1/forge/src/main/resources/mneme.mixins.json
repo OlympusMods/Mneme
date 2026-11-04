@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.github.olympus.mneme.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "ChatMixin",
+    "ChatMixin",
+    "ClientTickMixin",
+    "SendMixin",
+    "SendMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
