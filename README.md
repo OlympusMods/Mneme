@@ -27,7 +27,8 @@ Mneme keeps your notes, timers, calculations and macros one key away. Press **N*
 
 **Macros**
 - Run a script when you press a key, join a world, die, every few seconds, or when a chat message contains some text
-- The script is one command per line: `say`, `command`, `echo`, `toast`, `wait`, and `repeat` with `end`
+- The script is one command per line: `say`, `command`, `echo`, `toast`, `sound`, `wait`, and `repeat` with `end`
+- The editor colors commands, numbers and comments, marks bad lines, indents loops for you and completes commands as you type (Tab or Enter takes the highlighted one, Ctrl+Space lists everything). The `?` at the bottom right explains every command
 - `{x}`, `{y}`, `{z}`, `{dimension}` and `{player}` work in any line, and `{message}` in chat macros
 
 ```

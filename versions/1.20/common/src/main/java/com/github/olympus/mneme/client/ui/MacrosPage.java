@@ -4,12 +4,12 @@ import com.github.olympus.mneme.client.Macros;
 import com.github.olympus.mneme.core.macro.ChatSource;
 import com.github.olympus.mneme.core.macro.Macro;
 import com.github.olympus.mneme.core.macro.MacroStore;
-import com.github.olympus.mneme.core.macro.Script;
 import com.github.olympus.mneme.core.macro.Trigger;
 import com.github.olympus.proteus.client.ui.ButtonKind;
 import com.github.olympus.proteus.client.ui.FadeCanvas;
 import com.github.olympus.proteus.client.ui.Gui;
 import com.github.olympus.proteus.client.ui.Theme;
+import com.github.olympus.proteus.client.ui.code.Language;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -28,6 +28,7 @@ final class MacrosPage {
     private final FadeCanvas fade;
     private final MacroStore store;
     private Macro current;
+    private Language language;
     private boolean capturing;
 
     MacrosPage(Gui gui, FadeCanvas fade, MacroStore store) {
@@ -67,6 +68,7 @@ final class MacrosPage {
 
     private void open(Macro macro) {
         current = macro;
+        language = MacroLanguage.create();
         capturing = false;
         gui.setField(NAME, macro.name());
         gui.setField(INTERVAL, Integer.toString(macro.interval()));
@@ -164,16 +166,11 @@ final class MacrosPage {
         int rows = renderTriggerSettings(ix, y, iw);
         y += rows * (ROW + GAP);
 
-        Script script = Script.parse(current.script());
-        int errorHeight = script.errors().isEmpty() ? 0 : 12;
-        int bodyHeight = ch - (y - top) - errorHeight;
-        String body = gui.textArea(BODY, ix, y, iw, bodyHeight, text("mneme.macros.script_hint"), 6000);
+        int bodyHeight = ch - (y - top);
+        String body = gui.codeEditor(BODY, ix, y, iw, bodyHeight, language, text("mneme.macros.script_hint"), 6000);
         if (!body.equals(current.script())) {
             current.setScript(body);
             store.markDirty();
-        }
-        if (errorHeight > 0) {
-            gui.text(gui.fit(script.errors().get(0), iw - 4), ix + 2, y + bodyHeight + 3, gui.theme().danger());
         }
     }
 

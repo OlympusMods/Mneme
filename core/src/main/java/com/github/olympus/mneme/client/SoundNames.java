@@ -1,5 +1,6 @@
 package com.github.olympus.mneme.client;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -18,6 +19,10 @@ public final class SoundNames {
             Map.entry("horn", "event.raid.horn"));
 
     private SoundNames() {
+    }
+
+    public static List<String> names() {
+        return ALIASES.keySet().stream().sorted().toList();
     }
 
     public static String resolve(String name) {
