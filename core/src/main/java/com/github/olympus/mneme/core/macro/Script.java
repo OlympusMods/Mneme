@@ -5,9 +5,54 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class Script {
     public static final int MAX_REPEAT = 1000;
+
+    private static final Pattern FOR = Pattern.compile(
+            "^([A-Za-z_][A-Za-z0-9_]*)\\s+from\\s+(.+?)\\s+to\\s+(.+?)(?:\\s+step\\s+(.+))?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern WAIT_UNTIL = Pattern.compile("^until\\s+(.+?)(?:\\s+for\\s+(\\S+))?$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern NAME = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
+    private static final Pattern SET = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)\\s*([-+*/%]?=)?\\s*(.*)$");
+
+    private static final class Open {
+        final Keyword kind;
+        final int line;
+        int times;
+        String name;
+        Expr from;
+        Expr to;
+        Expr step;
+        Expr test;
+        final List<Step> body = new ArrayList<>();
+        List<Step> otherwise;
+        boolean inElse;
+
+        Open(Keyword kind, int line) {
+            this.kind = kind;
+            this.line = line;
+        }
+
+        List<Step> target() {
+            return inElse ? otherwise : body;
+        }
+
+        boolean loop() {
+            return kind == Keyword.REPEAT || kind == Keyword.FOR || kind == Keyword.WHILE;
+        }
+
+        Step build() {
+            return switch (kind) {
+                case REPEAT -> new Step.Repeat(times, body);
+                case FOR -> new Step.For(name, from, to, step, body);
+                case WHILE -> new Step.While(test, body);
+                default -> new Step.If(test, body, otherwise == null ? List.of() : otherwise);
+            };
+        }
+    }
 
     private final List<Step> steps;
     private final List<ScriptProblem> problems;
@@ -26,12 +71,9 @@ public final class Script {
     }
 
     public static Script parse(String source) {
-        List<ScriptProblem> errors = new ArrayList<>();
+        List<ScriptProblem> problems = new ArrayList<>();
         List<Step> root = new ArrayList<>();
-        Deque<List<Step>> bodies = new ArrayDeque<>();
-        Deque<Integer> counts = new ArrayDeque<>();
-        Deque<Integer> opened = new ArrayDeque<>();
-        List<Step> current = root;
+        Deque<Open> open = new ArrayDeque<>();
         String[] lines = source.split("\n", -1);
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].strip();
@@ -44,65 +86,168 @@ public final class Script {
             int number = i + 1;
             Keyword keyword = Keyword.of(word);
             if (keyword == null) {
-                errors.add(new ScriptProblem(number, "unknown command " + word));
+                problems.add(new ScriptProblem(number, "unknown command " + word));
                 continue;
             }
-            switch (keyword) {
-                case SAY -> add(current, rest.isEmpty() ? null : new Step.Say(rest), errors, number, "say needs a message");
-                case COMMAND -> add(current, rest.isEmpty() ? null : new Step.Command(stripSlash(rest)),
-                        errors, number, "command needs a command");
-                case ECHO -> add(current, rest.isEmpty() ? null : new Step.Echo(rest), errors, number,
-                        "echo needs a message");
-                case TOAST -> add(current, rest.isEmpty() ? null : new Step.Toast(rest), errors, number,
-                        "toast needs a message");
-                case SOUND -> {
-                    Step sound = sound(rest);
-                    add(current, sound, errors, number, "sound needs a name like bell or minecraft:block.anvil.land");
-                }
-                case WAIT -> {
-                    int ticks = ticks(rest);
-                    add(current, ticks < 0 ? null : new Step.Wait(ticks), errors, number,
-                            "wait needs a time like 20t, 2s or 1.5");
-                }
-                case REPEAT -> {
-                    int times = count(rest);
-                    if (times < 1 || times > MAX_REPEAT) {
-                        errors.add(new ScriptProblem(number, "repeat needs a number from 1 to " + MAX_REPEAT));
-                        times = 1;
+            List<Step> current = open.isEmpty() ? root : open.peek().target();
+            try {
+                switch (keyword) {
+                    case SAY -> add(current, rest.isEmpty() ? null : new Step.Say(rest), problems, number,
+                            "say needs a message");
+                    case COMMAND -> add(current, rest.isEmpty() ? null : new Step.Command(stripSlash(rest)), problems,
+                            number, "command needs a command");
+                    case ECHO -> add(current, rest.isEmpty() ? null : new Step.Echo(rest), problems, number,
+                            "echo needs a message");
+                    case TOAST -> add(current, rest.isEmpty() ? null : new Step.Toast(rest), problems, number,
+                            "toast needs a message");
+                    case COPY -> add(current, rest.isEmpty() ? null : new Step.Copy(rest), problems, number,
+                            "copy needs some text");
+                    case RUN -> add(current, rest.isEmpty() ? null : new Step.Run(rest), problems, number,
+                            "run needs the name of a macro");
+                    case SOUND -> add(current, sound(rest), problems, number,
+                            "sound needs a name like bell or minecraft:block.anvil.land");
+                    case WAIT -> wait(current, rest, problems, number);
+                    case SET -> set(current, rest, problems, number);
+                    case IF -> {
+                        Open block = new Open(keyword, number);
+                        block.test = test(rest, "if needs a test like health < 8", problems, number);
+                        open.push(block);
                     }
-                    bodies.push(current);
-                    counts.push(times);
-                    opened.push(number);
-                    current = new ArrayList<>();
-                }
-                case END -> {
-                    if (bodies.isEmpty()) {
-                        errors.add(new ScriptProblem(number, "end without repeat"));
-                    } else {
-                        List<Step> body = current;
-                        current = bodies.pop();
-                        opened.pop();
-                        current.add(new Step.Repeat(counts.pop(), body));
+                    case ELSE -> {
+                        Open top = open.peek();
+                        if (top == null || top.kind != Keyword.IF || top.inElse) {
+                            problems.add(new ScriptProblem(number, "else without if"));
+                        } else {
+                            top.inElse = true;
+                            top.otherwise = new ArrayList<>();
+                        }
+                    }
+                    case REPEAT -> {
+                        Open block = new Open(keyword, number);
+                        int times = count(rest);
+                        if (times < 1 || times > MAX_REPEAT) {
+                            problems.add(new ScriptProblem(number, "repeat needs a number from 1 to " + MAX_REPEAT));
+                            times = 1;
+                        }
+                        block.times = times;
+                        open.push(block);
+                    }
+                    case FOR -> {
+                        Open block = new Open(keyword, number);
+                        Matcher matcher = FOR.matcher(rest);
+                        if (matcher.matches()) {
+                            block.name = matcher.group(1).toLowerCase(Locale.ROOT);
+                            block.from = expr(matcher.group(2), problems, number);
+                            block.to = expr(matcher.group(3), problems, number);
+                            block.step = matcher.group(4) == null ? null : expr(matcher.group(4), problems, number);
+                        } else {
+                            problems.add(new ScriptProblem(number, "for needs a range like: for i from 1 to 10"));
+                            block.name = "i";
+                            block.from = Expr.FALSE;
+                            block.to = Expr.FALSE;
+                        }
+                        open.push(block);
+                    }
+                    case WHILE -> {
+                        Open block = new Open(keyword, number);
+                        block.test = test(rest, "while needs a test like health < 20", problems, number);
+                        open.push(block);
+                    }
+                    case BREAK, CONTINUE -> {
+                        boolean inside = false;
+                        for (Open block : open) {
+                            inside |= block.loop();
+                        }
+                        if (!inside) {
+                            problems.add(new ScriptProblem(number, keyword.word() + " only works inside a loop"));
+                        } else {
+                            current.add(keyword == Keyword.BREAK ? new Step.Break() : new Step.Continue());
+                        }
+                    }
+                    case STOP -> current.add(new Step.Stop());
+                    case END -> {
+                        if (open.isEmpty()) {
+                            problems.add(new ScriptProblem(number, "end without a block to close"));
+                        } else {
+                            Open done = open.pop();
+                            (open.isEmpty() ? root : open.peek().target()).add(done.build());
+                        }
                     }
                 }
+            } catch (ExprException exception) {
+                problems.add(new ScriptProblem(number, exception.getMessage()));
             }
         }
-        if (!bodies.isEmpty()) {
-            while (!bodies.isEmpty()) {
-                errors.add(new ScriptProblem(opened.pop(), "repeat is missing its end"));
-                List<Step> body = current;
-                current = bodies.pop();
-                current.add(new Step.Repeat(counts.pop(), body));
-            }
+        while (!open.isEmpty()) {
+            Open done = open.pop();
+            problems.add(new ScriptProblem(done.line, done.kind.word() + " is missing its end"));
+            (open.isEmpty() ? root : open.peek().target()).add(done.build());
         }
-        return new Script(root, errors);
+        problems.sort((a, b) -> Integer.compare(a.line(), b.line()));
+        return new Script(root, problems);
     }
 
-    private static void add(List<Step> into, Step step, List<ScriptProblem> errors, int line, String problem) {
+    private static Expr test(String text, String missing, List<ScriptProblem> problems, int line) {
+        if (text.isEmpty()) {
+            problems.add(new ScriptProblem(line, missing));
+            return Expr.FALSE;
+        }
+        return expr(text, problems, line);
+    }
+
+    private static Expr expr(String text, List<ScriptProblem> problems, int line) {
+        try {
+            return Expr.parse(text);
+        } catch (ExprException exception) {
+            problems.add(new ScriptProblem(line, exception.getMessage()));
+            return Expr.FALSE;
+        }
+    }
+
+    private static void add(List<Step> into, Step step, List<ScriptProblem> problems, int line, String problem) {
         if (step == null) {
-            errors.add(new ScriptProblem(line, problem));
+            problems.add(new ScriptProblem(line, problem));
         } else {
             into.add(step);
+        }
+    }
+
+    private static void set(List<Step> into, String rest, List<ScriptProblem> problems, int line) {
+        Matcher matcher = SET.matcher(rest);
+        if (!matcher.matches() || matcher.group(3).isEmpty()) {
+            problems.add(new ScriptProblem(line, "set needs a name and a value like: set total 0"));
+            return;
+        }
+        String name = matcher.group(1).toLowerCase(Locale.ROOT);
+        String operator = matcher.group(2);
+        String value = matcher.group(3);
+        if (operator != null && operator.length() == 2) {
+            value = name + " " + operator.charAt(0) + " (" + value + ")";
+        }
+        into.add(new Step.Set(name, expr(value, problems, line)));
+    }
+
+    private static void wait(List<Step> into, String rest, List<ScriptProblem> problems, int line) {
+        Matcher until = WAIT_UNTIL.matcher(rest);
+        if (until.matches()) {
+            int timeout = 0;
+            if (until.group(2) != null) {
+                timeout = ticks(until.group(2));
+                if (timeout < 0) {
+                    problems.add(new ScriptProblem(line, "wait until needs a time after for, like 30s"));
+                    timeout = 0;
+                }
+            }
+            into.add(new Step.WaitUntil(expr(until.group(1), problems, line), timeout));
+            return;
+        }
+        int ticks = ticks(rest);
+        if (ticks >= 0) {
+            into.add(new Step.Wait(ticks));
+        } else if (rest.contains("{")) {
+            into.add(new Step.WaitText(rest));
+        } else {
+            problems.add(new ScriptProblem(line, "wait needs a time like 20t, 2s or 1.5, or: wait until <test>"));
         }
     }
 
@@ -132,7 +277,7 @@ public final class Script {
         }
     }
 
-    private static int ticks(String text) {
+    public static int ticks(String text) {
         String value = text.strip().toLowerCase(Locale.ROOT);
         if (value.isEmpty()) {
             return -1;
