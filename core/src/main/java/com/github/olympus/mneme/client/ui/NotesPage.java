@@ -35,6 +35,10 @@ final class NotesPage {
     private CheckItem pendingRemove;
     private CheckItem pendingSubmit;
     private int pointerY;
+    private int listX;
+    private int listY;
+    private int listW;
+    private int listH;
     private int grab;
 
     NotesPage(Gui gui, FadeCanvas fade, NoteStore store) {
@@ -49,6 +53,18 @@ final class NotesPage {
 
     void pointer(int y) {
         pointerY = y;
+    }
+
+    boolean holding() {
+        return dragged != null && current != null && listH > 0;
+    }
+
+    int clampX(int x) {
+        return Math.max(listX, Math.min(listX + listW - 1, x));
+    }
+
+    int clampY(int y) {
+        return Math.max(listY, Math.min(listY + listH - 1, y));
     }
 
     void endDrag() {
@@ -223,6 +239,10 @@ final class NotesPage {
     private void renderItems(int ix, int y, int iw, int ch) {
         Theme theme = gui.theme();
         int listHeight = ch - ROW - GAP;
+        listX = ix;
+        listY = y;
+        listW = iw;
+        listH = listHeight;
         edgeScroll(y, listHeight);
         float scroll = gui.scrollBegin("item-list", ix, y, iw, listHeight);
         int top = y - Math.round(scroll) + LIFT_PAD;

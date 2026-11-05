@@ -59,7 +59,11 @@ public final class MnemeUi extends UiShell {
     @Override
     public void render(Canvas target, int mouseX, int mouseY) {
         notes.pointer(mouseY);
-        super.render(target, mouseX, mouseY);
+        if (tab == Tab.NOTES && notes.holding()) {
+            super.render(target, notes.clampX(mouseX), notes.clampY(mouseY));
+        } else {
+            super.render(target, mouseX, mouseY);
+        }
     }
 
     @Override
