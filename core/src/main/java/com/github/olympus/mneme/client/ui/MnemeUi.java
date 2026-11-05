@@ -42,11 +42,7 @@ public final class MnemeUi extends UiShell implements RawInput {
             notes.back();
             return true;
         }
-        if (tab == Tab.MACROS && macros.editing()) {
-            macros.back();
-            return true;
-        }
-        return false;
+        return tab == Tab.MACROS && macros.escape();
     }
 
     @Override

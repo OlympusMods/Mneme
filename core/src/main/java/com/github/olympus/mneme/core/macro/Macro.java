@@ -10,6 +10,7 @@ public final class Macro {
     private int key;
     private int interval = 60;
     private String pattern = "";
+    private int amount = -1;
     private boolean chatReceived = true;
     private boolean chatSent = true;
     private boolean chatCommand = true;
@@ -65,6 +66,14 @@ public final class Macro {
 
     public void setPattern(String value) {
         pattern = value;
+    }
+
+    public int amount() {
+        return amount >= 0 ? amount : trigger().defaultAmount();
+    }
+
+    public void setAmount(int value) {
+        amount = Math.max(0, value);
     }
 
     public boolean listensTo(ChatSource source) {

@@ -16,6 +16,10 @@ public final class Compat {
         return level.dimension().identifier().getPath();
     }
 
+    public static long dayTime(Level level) {
+        return level.getDefaultClockTime();
+    }
+
     public static Screen screen(Minecraft minecraft) {
         return minecraft.gui.screen();
     }

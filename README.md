@@ -26,19 +26,32 @@ Mneme keeps your notes, timers, calculations and macros one key away. Press **N*
 - Pin named portal spots; each pin marks its spot with light beams and a distance readout in both the Overworld and the Nether, and can be turned on and off. Pins are saved in `config/mneme/portals.json`
 
 **Macros**
-- Run a script when you press a key, join a world, die, every few seconds, or when a chat message contains some text
-- The script is one command per line: `say`, `command`, `echo`, `toast`, `sound`, `wait`, and `repeat` with `end`
-- The editor colors commands, numbers and comments, marks bad lines, indents loops for you and completes commands as you type (Tab or Enter takes the highlighted one, Ctrl+Space lists everything). The `?` at the bottom right explains every command
-- `{x}`, `{y}`, `{z}`, `{dimension}` and `{player}` work in any line, and `{message}` in chat macros
+- A macro is a script plus something that starts it. Pick the trigger from a list: a key, joining a world, a timer, a chat message, dying or respawning, taking damage or healing, health or hunger dropping below a number, leveling up, a game mode change, mounting or dismounting, picking up or losing an item, changing the held item, a full inventory, a villager trade, a screen or container opening or closing, changing dimension, sunrise, nightfall, and rain starting or stopping
+- Item, screen, container, game mode, vehicle and dimension triggers can be narrowed to one thing, like `diamond` or `chest`. Each trigger hands the script some variables (the editor shows which), like `{item}` and `{count}`
+- The script is one command per line: `say`, `command`, `echo`, `toast`, `sound`, `copy`, `wait`, `run`, and the logic commands `set`, `if` with `else`, `repeat`, `for`, `while`, `break`, `continue` and `stop`. Blocks close with `end`
+- `wait until <test>` pauses until something is true. Tests use `==`, `!=`, `<`, `>`, `and`, `or`, `not` and `contains`, and read game values like `health`, `food`, `x`, `held` and `raining`, plus your own variables made with `set`
+- `{name}` puts a variable in any text, and `{=1 + 2}` works out a sum inside it. Curly braces that are not variables, like the JSON in `tellraw`, are left alone
+- The editor colors commands, numbers and variables, marks bad lines, indents blocks for you and completes commands as you type (Tab or Enter takes the highlighted one, Ctrl+Space lists everything). The `?` at the bottom right explains every command, variable and function
+- Run turns into Stop while a macro is running. A `while` loop that never waits runs one round per tick, so a mistake cannot freeze the game
 
 ```
-say I am at {x} {y} {z}
-wait 2s
-repeat 3
-  echo still here
+set best 0
+for i from 1 to 5
+  set best max(best, random(1, 100))
   wait 1s
 end
-command time set day
+if best > 90
+  toast Lucky! {best}
+else
+  echo Best roll was {best}
+end
+```
+
+```
+wait until health > 15 for 30s
+while count(arrow) < 64 and not raining
+  wait 5s
+end
 ```
 
 Waits take ticks (`20t`), seconds (`2s`) or just a number of seconds. Lines starting with `#` are ignored.
