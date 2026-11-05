@@ -44,8 +44,8 @@ final class MacrosPage {
         return capturing;
     }
 
-    void capture(int key) {
-        current.setKey(key == KeyInput.escape() ? 0 : key);
+    void capture(int code, boolean escape) {
+        current.setKey(escape ? 0 : code);
         store.markDirty();
         capturing = false;
     }

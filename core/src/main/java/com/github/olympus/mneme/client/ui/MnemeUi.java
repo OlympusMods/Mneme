@@ -3,12 +3,14 @@ package com.github.olympus.mneme.client.ui;
 import com.github.olympus.mneme.client.MnemeData;
 import com.github.olympus.proteus.client.ui.ButtonKind;
 import com.github.olympus.proteus.client.ui.Canvas;
+import com.github.olympus.proteus.client.ui.RawInput;
+import com.github.olympus.proteus.client.ui.RawKey;
 import com.github.olympus.proteus.client.ui.Theme;
 import com.github.olympus.proteus.client.ui.UiHost;
 import com.github.olympus.proteus.client.ui.UiShell;
 import net.minecraft.network.chat.Component;
 
-public final class MnemeUi extends UiShell {
+public final class MnemeUi extends UiShell implements RawInput {
     private static final int PAD = 10;
     private static final int GAP = 6;
     private static final int ROW = 20;
@@ -48,12 +50,12 @@ public final class MnemeUi extends UiShell {
     }
 
     @Override
-    public boolean keyPressed(int key, int mods) {
+    public boolean rawKey(RawKey key) {
         if (tab == Tab.MACROS && macros.capturing()) {
-            macros.capture(key);
+            macros.capture(key.code(), key.escape());
             return true;
         }
-        return super.keyPressed(key, mods);
+        return false;
     }
 
     @Override

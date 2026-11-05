@@ -13,7 +13,6 @@ import com.github.olympus.proteus.client.ui.code.Language;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 final class MacrosPage {
     private static final int GAP = 6;
@@ -45,8 +44,8 @@ final class MacrosPage {
         return capturing;
     }
 
-    void capture(int key) {
-        current.setKey(key == GLFW.GLFW_KEY_ESCAPE ? 0 : key);
+    void capture(int code, boolean escape) {
+        current.setKey(escape ? 0 : code);
         store.markDirty();
         capturing = false;
     }
