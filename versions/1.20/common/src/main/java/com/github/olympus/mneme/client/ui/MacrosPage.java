@@ -184,7 +184,7 @@ final class MacrosPage {
                 String label = capturing ? text("mneme.macros.key.press")
                         : current.key() == 0 ? text("mneme.macros.key.none")
                         : keyName(current.key());
-                if (gui.button("macro-key", ix, y, Math.min(iw, 220), ROW, label, ButtonKind.NORMAL, capturing, true,
+                if (gui.button("macro-key", ix, y, Math.min(iw, 220), ROW, label, capturing ? ButtonKind.PRIMARY : ButtonKind.NORMAL, capturing, true,
                         text("mneme.macros.key.tooltip"))) {
                     capturing = !capturing;
                 }
@@ -227,7 +227,7 @@ final class MacrosPage {
             String key = source.name().toLowerCase();
             boolean on = current.listensTo(source);
             if (gui.button("macro-source" + i, ix + i * (width + GAP), y, width, ROW,
-                    text("mneme.macros.source." + key), ButtonKind.NORMAL, on, true,
+                    text("mneme.macros.source." + key), on ? ButtonKind.PRIMARY : ButtonKind.NORMAL, on, true,
                     text("mneme.macros.source." + key + ".tooltip"))) {
                 current.setListensTo(source, !on);
                 store.markDirty();
