@@ -20,11 +20,13 @@ final class NotesPage {
     private static final String TITLE = "note-title";
     private static final String BODY = "note-body";
     private static final String ITEM = "item:";
+    private static final int GRIP = 10;
 
     private final Gui gui;
     private final FadeCanvas fade;
     private final NoteStore store;
     private Note current;
+    private CheckItem dragged;
 
     NotesPage(Gui gui, FadeCanvas fade, NoteStore store) {
         this.gui = gui;
@@ -36,7 +38,12 @@ final class NotesPage {
         return current != null;
     }
 
+    void endDrag() {
+        dragged = null;
+    }
+
     void back() {
+        dragged = null;
         current = null;
         store.flush();
         gui.blur();
@@ -51,6 +58,7 @@ final class NotesPage {
     }
 
     private void open(Note note) {
+        dragged = null;
         current = note;
         gui.setField(TITLE, note.title());
         gui.setTextArea(BODY, note.text());
@@ -208,16 +216,30 @@ final class NotesPage {
         int ry = top;
         CheckItem remove = null;
         CheckItem submitted = null;
+        int target = -1;
+        int index = 0;
         for (CheckItem item : current.items()) {
             String id = ITEM + item.id();
             int box = 14;
-            gui.checkbox(id + "#box", ix + 2, ry + (ROW - box) / 2, box, item.done(), true);
-            if (gui.hit(id + "#toggle", ix, ry, box + 6, ROW, true, null)) {
+            int boxX = ix + GRIP + 2;
+            if (item == dragged) {
+                gui.rowBackground(id + "#row", ix, ry - 2, width, ROW + 4, true);
+            } else if (dragged != null && gui.over(ix, ry - 2, width, ROW + 4)) {
+                target = index;
+            }
+            boolean gripHot = gui.over(ix, ry, GRIP, ROW);
+            float gripGlow = gui.anim(id + "#grip", gripHot || item == dragged ? 1f : 0f, theme.motion().get("hover"));
+            drawGrip(ix, ry, theme.buttonText(ButtonKind.NORMAL, gripGlow, 0f, true));
+            if (gui.hit(id + "#drag", ix, ry, GRIP, ROW, true, text("mneme.notes.item_drag"))) {
+                dragged = item;
+            }
+            gui.checkbox(id + "#box", boxX, ry + (ROW - box) / 2, box, item.done(), true);
+            if (gui.hit(id + "#toggle", boxX - 2, ry, box + 6, ROW, true, null)) {
                 item.setDone(!item.done());
                 current.changed();
                 store.markDirty();
             }
-            String value = gui.field(id, ix + box + 10, ry, width - box - 10 - ROW - GAP, ROW,
+            String value = gui.field(id, boxX + box + 8, ry, width - (boxX - ix) - box - 8 - ROW - GAP, ROW,
                     text("mneme.notes.item_hint"), 120);
             if (!value.equals(item.text())) {
                 item.setText(value);
@@ -232,8 +254,12 @@ final class NotesPage {
                 remove = item;
             }
             ry += ROW + 4;
+            index++;
         }
         gui.scrollEnd(ry - top);
+        if (dragged != null && target >= 0 && current.moveItem(dragged, target)) {
+            store.markDirty();
+        }
         if (remove != null) {
             current.removeItem(remove);
             store.markDirty();
@@ -244,6 +270,14 @@ final class NotesPage {
         if (gui.button("item-add", ix, y + listHeight + GAP, iw, ROW, text("mneme.notes.item_add"),
                 text("mneme.notes.item_add.tooltip"))) {
             addItem(current.items().size());
+        }
+    }
+
+    private void drawGrip(int x, int y, int color) {
+        for (int column = 0; column < 2; column++) {
+            for (int row = 0; row < 3; row++) {
+                gui.canvas().fill(x + 1 + column * 4, y + ROW / 2 - 5 + row * 4, 2, 2, color);
+            }
         }
     }
 

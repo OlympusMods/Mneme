@@ -112,6 +112,17 @@ public final class Note {
         touch();
     }
 
+    public boolean moveItem(CheckItem item, int index) {
+        int from = items().indexOf(item);
+        if (from < 0 || index < 0 || index >= items().size() || from == index) {
+            return false;
+        }
+        items().remove(from);
+        items().add(index, item);
+        touch();
+        return true;
+    }
+
     public void changed() {
         touch();
     }

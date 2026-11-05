@@ -20,6 +20,7 @@
   "mneme.notes.new_list.tooltip": "Starts an empty checklist.",
   "mneme.notes.item_hint": "Item",
   "mneme.notes.item_remove": "Remove this item",
+  "mneme.notes.item_drag": "Drag to reorder",
   "mneme.notes.item_add": "Add item",
   "mneme.notes.item_add.tooltip": "Press Enter in an item to add the next one.",
   "mneme.notes.progress": "%s / %s",

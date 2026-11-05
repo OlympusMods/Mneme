@@ -8,6 +8,7 @@ Mneme keeps your notes, timers, calculations and macros one key away. Press **N*
 
 **Notes**
 - Text notes and checklists, saved in `config/mneme/notes.json`
+- Drag checklist items by the grip on the left of a row to reorder them
 - Word wrapped editor with a title, so long notes stay readable
 - A **Coords** button that writes your position and dimension where the cursor is, in a note or in a checklist item
 - Eight colors and a paper, plain or black material for every note

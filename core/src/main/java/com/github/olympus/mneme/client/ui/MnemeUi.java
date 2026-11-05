@@ -56,6 +56,14 @@ public final class MnemeUi extends UiShell {
     }
 
     @Override
+    public void mouseReleased(int button) {
+        super.mouseReleased(button);
+        if (button == 0) {
+            notes.endDrag();
+        }
+    }
+
+    @Override
     protected void onTick() {
         MnemeData.notes().flush();
         MnemeData.macros().flush();
