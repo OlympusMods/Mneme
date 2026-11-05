@@ -2,6 +2,7 @@ package com.github.olympus.mneme.client.ui;
 
 import com.github.olympus.mneme.client.MnemeData;
 import com.github.olympus.proteus.client.ui.ButtonKind;
+import com.github.olympus.proteus.client.ui.Canvas;
 import com.github.olympus.proteus.client.ui.Theme;
 import com.github.olympus.proteus.client.ui.UiHost;
 import com.github.olympus.proteus.client.ui.UiShell;
@@ -53,6 +54,12 @@ public final class MnemeUi extends UiShell {
             return true;
         }
         return super.keyPressed(key, mods);
+    }
+
+    @Override
+    public void render(Canvas target, int mouseX, int mouseY) {
+        notes.pointer(mouseY);
+        super.render(target, mouseX, mouseY);
     }
 
     @Override

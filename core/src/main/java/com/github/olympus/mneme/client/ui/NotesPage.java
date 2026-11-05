@@ -21,12 +21,17 @@ final class NotesPage {
     private static final String BODY = "note-body";
     private static final String ITEM = "item:";
     private static final int GRIP = 10;
+    private static final float SLIDE = 26f;
 
     private final Gui gui;
     private final FadeCanvas fade;
     private final NoteStore store;
     private Note current;
     private CheckItem dragged;
+    private CheckItem pendingRemove;
+    private CheckItem pendingSubmit;
+    private int pointerY;
+    private int grab;
 
     NotesPage(Gui gui, FadeCanvas fade, NoteStore store) {
         this.gui = gui;
@@ -36,6 +41,10 @@ final class NotesPage {
 
     boolean editing() {
         return current != null;
+    }
+
+    void pointer(int y) {
+        pointerY = y;
     }
 
     void endDrag() {
@@ -213,63 +222,91 @@ final class NotesPage {
         float scroll = gui.scrollBegin("item-list", ix, y, iw, listHeight);
         int top = y - Math.round(scroll);
         int width = iw - 8;
-        int ry = top;
-        CheckItem remove = null;
-        CheckItem submitted = null;
-        int target = -1;
-        int index = 0;
-        for (CheckItem item : current.items()) {
-            String id = ITEM + item.id();
-            int box = 14;
-            int boxX = ix + GRIP + 2;
+        int step = ROW + 4;
+        List<CheckItem> items = current.items();
+        int dragY = 0;
+        if (dragged != null) {
+            int last = Math.max(0, items.size() - 1);
+            dragY = Math.max(top, Math.min(top + last * step, pointerY - grab));
+            int slot = Math.max(0, Math.min(last, Math.round((dragY - top) / (float) step)));
+            if (current.moveItem(dragged, slot)) {
+                store.markDirty();
+            }
+        }
+        pendingRemove = null;
+        pendingSubmit = null;
+        CheckItem lifted = null;
+        for (int index = 0; index < items.size(); index++) {
+            CheckItem item = items.get(index);
+            String slide = ITEM + item.id() + "#y";
             if (item == dragged) {
-                gui.rowBackground(id + "#row", ix, ry - 2, width, ROW + 4, true);
-            } else if (dragged != null && gui.over(ix, ry - 2, width, ROW + 4)) {
-                target = index;
+                gui.setAnim(slide, dragY - top);
+                lifted = item;
+                continue;
             }
-            boolean gripHot = gui.over(ix, ry, GRIP, ROW);
-            float gripGlow = gui.anim(id + "#grip", gripHot || item == dragged ? 1f : 0f, theme.motion().get("hover"));
-            drawGrip(ix, ry, theme.buttonText(ButtonKind.NORMAL, gripGlow, 0f, true));
-            if (gui.hit(id + "#drag", ix, ry, GRIP, ROW, true, text("mneme.notes.item_drag"))) {
-                dragged = item;
-            }
-            gui.checkbox(id + "#box", boxX, ry + (ROW - box) / 2, box, item.done(), true);
-            if (gui.hit(id + "#toggle", boxX - 2, ry, box + 6, ROW, true, null)) {
-                item.setDone(!item.done());
-                current.changed();
-                store.markDirty();
-            }
-            String value = gui.field(id, boxX + box + 8, ry, width - (boxX - ix) - box - 8 - ROW - GAP, ROW,
-                    text("mneme.notes.item_hint"), 120);
-            if (!value.equals(item.text())) {
-                item.setText(value);
-                current.changed();
-                store.markDirty();
-            }
-            if (gui.submitted(id)) {
-                submitted = item;
-            }
-            if (gui.iconButton("remove:" + item.id(), ix + width - ROW, ry, ROW, ROW, "cross", ButtonKind.NORMAL,
-                    true, text("mneme.notes.item_remove"))) {
-                remove = item;
-            }
-            ry += ROW + 4;
-            index++;
+            float offset = gui.anim(slide, index * step, SLIDE);
+            drawRow(item, ix, top + Math.round(offset), width, theme);
         }
-        gui.scrollEnd(ry - top);
-        if (dragged != null && target >= 0 && current.moveItem(dragged, target)) {
+        if (lifted != null) {
+            drawRow(lifted, ix, dragY, width, theme);
+        }
+        gui.scrollEnd(items.size() * step);
+        if (pendingRemove != null) {
+            current.removeItem(pendingRemove);
             store.markDirty();
         }
-        if (remove != null) {
-            current.removeItem(remove);
-            store.markDirty();
-        }
-        if (submitted != null) {
-            addItem(current.items().indexOf(submitted) + 1);
+        if (pendingSubmit != null) {
+            addItem(current.items().indexOf(pendingSubmit) + 1);
         }
         if (gui.button("item-add", ix, y + listHeight + GAP, iw, ROW, text("mneme.notes.item_add"),
                 text("mneme.notes.item_add.tooltip"))) {
             addItem(current.items().size());
+        }
+    }
+
+    private void drawRow(CheckItem item, int ix, int ry, int width, Theme theme) {
+        String id = ITEM + item.id();
+        int box = 14;
+        int boxX = ix + GRIP + 2;
+        float lift = gui.anim(id + "#lift", item == dragged ? 1f : 0f, theme.motion().get("hover"));
+        boolean raised = lift > 0.01f;
+        if (raised) {
+            float grow = 1f + 0.04f * lift;
+            fade.push();
+            fade.translate(ix + width / 2f, ry + ROW / 2f);
+            fade.scale(grow, grow);
+            fade.translate(-(ix + width / 2f), -(ry + ROW / 2f));
+            gui.rowBackground(id + "#row", ix, ry - 2, width, ROW + 4, true);
+        }
+        boolean gripHot = dragged == null && gui.over(ix, ry, GRIP, ROW);
+        float glow = gui.anim(id + "#grip", gripHot || item == dragged ? 1f : 0f, theme.motion().get("hover"));
+        drawGrip(ix, ry, theme.buttonText(ButtonKind.NORMAL, glow, 0f, true));
+        if (dragged == null && gui.hit(id + "#drag", ix, ry, GRIP, ROW, true, text("mneme.notes.item_drag"))) {
+            dragged = item;
+            grab = pointerY - ry;
+        }
+        gui.checkbox(id + "#box", boxX, ry + (ROW - box) / 2, box, item.done(), true);
+        if (gui.hit(id + "#toggle", boxX - 2, ry, box + 6, ROW, true, null)) {
+            item.setDone(!item.done());
+            current.changed();
+            store.markDirty();
+        }
+        String value = gui.field(id, boxX + box + 8, ry, width - (boxX - ix) - box - 8 - ROW - GAP, ROW,
+                text("mneme.notes.item_hint"), 120);
+        if (!value.equals(item.text())) {
+            item.setText(value);
+            current.changed();
+            store.markDirty();
+        }
+        if (gui.submitted(id)) {
+            pendingSubmit = item;
+        }
+        if (gui.iconButton("remove:" + item.id(), ix + width - ROW, ry, ROW, ROW, "cross", ButtonKind.NORMAL, true,
+                text("mneme.notes.item_remove"))) {
+            pendingRemove = item;
+        }
+        if (raised) {
+            fade.pop();
         }
     }
 
