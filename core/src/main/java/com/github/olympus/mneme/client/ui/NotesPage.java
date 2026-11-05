@@ -22,6 +22,8 @@ final class NotesPage {
     private static final String ITEM = "item:";
     private static final int GRIP = 10;
     private static final float SLIDE = 26f;
+    private static final int LIFT_MARGIN = 8;
+    private static final int LIFT_PAD = 3;
 
     private final Gui gui;
     private final FadeCanvas fade;
@@ -220,8 +222,9 @@ final class NotesPage {
         Theme theme = gui.theme();
         int listHeight = ch - ROW - GAP;
         float scroll = gui.scrollBegin("item-list", ix, y, iw, listHeight);
-        int top = y - Math.round(scroll);
-        int width = iw - 8;
+        int top = y - Math.round(scroll) + LIFT_PAD;
+        int rowX = ix + LIFT_MARGIN;
+        int width = iw - 8 - 2 * LIFT_MARGIN;
         int step = ROW + 4;
         List<CheckItem> items = current.items();
         int dragY = 0;
@@ -245,12 +248,12 @@ final class NotesPage {
                 continue;
             }
             float offset = gui.anim(slide, index * step, SLIDE);
-            drawRow(item, ix, top + Math.round(offset), width, theme);
+            drawRow(item, rowX, top + Math.round(offset), width, theme);
         }
         if (lifted != null) {
-            drawRow(lifted, ix, dragY, width, theme);
+            drawRow(lifted, rowX, dragY, width, theme);
         }
-        gui.scrollEnd(items.size() * step);
+        gui.scrollEnd(items.size() * step + 2 * LIFT_PAD);
         if (pendingRemove != null) {
             current.removeItem(pendingRemove);
             store.markDirty();
