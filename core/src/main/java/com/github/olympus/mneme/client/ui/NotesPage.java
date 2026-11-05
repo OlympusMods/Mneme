@@ -24,6 +24,8 @@ final class NotesPage {
     private static final float SLIDE = 26f;
     private static final int LIFT_MARGIN = 8;
     private static final int LIFT_PAD = 3;
+    private static final int EDGE = 28;
+    private static final float EDGE_SPEED = 0.3f;
 
     private final Gui gui;
     private final FadeCanvas fade;
@@ -221,6 +223,7 @@ final class NotesPage {
     private void renderItems(int ix, int y, int iw, int ch) {
         Theme theme = gui.theme();
         int listHeight = ch - ROW - GAP;
+        edgeScroll(y, listHeight);
         float scroll = gui.scrollBegin("item-list", ix, y, iw, listHeight);
         int top = y - Math.round(scroll) + LIFT_PAD;
         int rowX = ix + LIFT_MARGIN;
@@ -264,6 +267,19 @@ final class NotesPage {
         if (gui.button("item-add", ix, y + listHeight + GAP, iw, ROW, text("mneme.notes.item_add"),
                 text("mneme.notes.item_add.tooltip"))) {
             addItem(current.items().size());
+        }
+    }
+
+    private void edgeScroll(int y, int height) {
+        if (dragged == null) {
+            return;
+        }
+        int upper = y + EDGE - pointerY;
+        int lower = pointerY - (y + height - EDGE);
+        if (upper > 0) {
+            gui.scrolled(Math.min(1f, upper / (float) EDGE) * EDGE_SPEED);
+        } else if (lower > 0) {
+            gui.scrolled(-Math.min(1f, lower / (float) EDGE) * EDGE_SPEED);
         }
     }
 
