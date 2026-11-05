@@ -23,22 +23,32 @@ public final class Macros {
     private record Active(ScriptRun run, Macro macro) {
     }
 
+    private record Sent(String text, int expires) {
+    }
+
     private static final Map<String, Active> RUNNING = new HashMap<>();
     private static final List<Macro> QUEUED = new ArrayList<>();
     private static final Set<String> HELD = new HashSet<>();
     private static final Map<String, Integer> COUNTERS = new HashMap<>();
+    private static final List<Sent> SENT = new ArrayList<>();
+    private static final Map<String, Integer> CHAT_STARTS = new HashMap<>();
     private static final int JOIN_DELAY = 40;
+    private static final int ECHO_WINDOW = 200;
+    private static final int CHAT_COOLDOWN = 20;
 
     private static boolean echoing;
     private static boolean acting;
     private static boolean inWorld;
     private static boolean dead;
     private static int joinCountdown;
+    private static int ticks;
 
     private Macros() {
     }
 
     public static void tick(Minecraft minecraft) {
+        ticks++;
+        SENT.removeIf(sent -> sent.expires() < ticks);
         if (minecraft.player != null) {
             pollKeys(minecraft);
             pollEvents(minecraft);
@@ -87,11 +97,22 @@ public final class Macros {
             return;
         }
         String lower = message.toLowerCase(Locale.ROOT);
+        if (source == ChatSource.RECEIVED) {
+            Iterator<Sent> echoes = SENT.iterator();
+            while (echoes.hasNext()) {
+                if (lower.contains(echoes.next().text())) {
+                    echoes.remove();
+                    return;
+                }
+            }
+        }
         Map<String, Object> variables = Map.of("message", message, "source", source.name().toLowerCase(Locale.ROOT));
         for (Macro macro : MnemeData.macros().all()) {
             String pattern = macro.pattern().toLowerCase(Locale.ROOT);
             if (macro.trigger() == Trigger.CHAT && macro.enabled() && macro.listensTo(source)
-                    && !pattern.isEmpty() && lower.contains(pattern)) {
+                    && !pattern.isEmpty() && lower.contains(pattern)
+                    && ticks - CHAT_STARTS.getOrDefault(macro.id(), -CHAT_COOLDOWN) >= CHAT_COOLDOWN) {
+                CHAT_STARTS.put(macro.id(), ticks);
                 start(macro, variables);
             }
         }
@@ -198,6 +219,9 @@ public final class Macros {
         @Override
         public void say(String text) {
             if (minecraft.player != null) {
+                if (!text.isBlank()) {
+                    SENT.add(new Sent(text.strip().toLowerCase(Locale.ROOT), ticks + ECHO_WINDOW));
+                }
                 acting = true;
                 try {
                     minecraft.player.connection.sendChat(text);
