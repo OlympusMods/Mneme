@@ -17,12 +17,19 @@ loom {
 }
 
 dependencies {
+	testImplementation "org.junit.jupiter:junit-jupiter-api:5.9.2"
+	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.9.2"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.9.2"
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	modImplementation "com.github.olympus.proteus:proteus-fabric-${project.proteus_range}:${project.proteus_version}"
+}
+
+test {
+	useJUnitPlatform()
 }
 
 processResources {
