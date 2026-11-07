@@ -83,9 +83,9 @@ final class TimersPage {
             String id = "timer:" + entry.id();
             theme.card(fade, ix, ry, width, ENTRY);
             String label = entry.name().isBlank() ? text("mneme.timers.unnamed") : entry.name();
-            gui.text(gui.fit(label, width - 100), ix + 10, ry + 6, theme.titleColor());
+            gui.text(gui.fit(label, width - 100), ix + 10, ry + 6, theme.textPrimary());
             String remaining = entry.fired() ? text("mneme.timers.finished") : Durations.format(entry.remaining(now));
-            gui.right(remaining, ix + width - ROW - 14, ry + 6, entry.fired() ? theme.textSecondary() : theme.titleColor());
+            gui.right(remaining, ix + width - ROW - 14, ry + 6, entry.fired() ? theme.textSecondary() : theme.textPrimary());
             gui.progress(ix + 10, ry + 22, width - 20, 5, entry.progress(now));
             if (gui.iconButton(id + "#x", ix + width - ROW - 6, ry + 4, ROW - 2, ROW - 2, "cross", ButtonKind.NORMAL,
                     true, text("mneme.timers.remove"))) {

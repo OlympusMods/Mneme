@@ -120,7 +120,7 @@ final class MacrosPage {
                 open(macro);
             }
             String name = macro.name().isBlank() ? text("mneme.macros.unnamed") : macro.name();
-            int color = macro.enabled() ? theme.titleColor() : theme.textDisabled();
+            int color = macro.enabled() ? theme.textPrimary() : theme.textDisabled();
             gui.text(gui.fit(name, width - 24), ix + 10, ry + 5, color);
             gui.text(gui.fit(describe(macro), width - 24), ix + 10, ry + 17, theme.textSecondary());
             ry += ENTRY + 2;
@@ -238,7 +238,7 @@ final class MacrosPage {
                 capturing = false;
             }
             gui.text(gui.fit(text("mneme.macros.trigger." + trigger.id()), width - 20), ix + 10, ry + 4,
-                    chosen ? theme.titleColor() : theme.textPrimary());
+                    theme.textPrimary());
             gui.text(gui.fit(text("mneme.macros.trigger." + trigger.id() + ".tooltip"), width - 20), ix + 10, ry + 16,
                     theme.textSecondary());
             ry += CHOICE + 2;

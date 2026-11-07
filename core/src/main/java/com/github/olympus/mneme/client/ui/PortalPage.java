@@ -72,7 +72,7 @@ final class PortalPage {
             fade.push();
             fade.translate(ix + 12, y + 20);
             fade.scale(1.5f, 1.5f);
-            gui.text(coordinates, 0, 0, theme.titleColor());
+            gui.text(coordinates, 0, 0, theme.textPrimary());
             fade.pop();
             gui.text(gui.fit(text("mneme.portal.range"), iw - 24), ix + 12, y + 44, theme.textSecondary());
             int copy = 60;
@@ -115,7 +115,7 @@ final class PortalPage {
             String id = "portal:" + pin.id();
             theme.card(fade, ix, ry, width, ENTRY);
             String label = pin.name().isBlank() ? text("mneme.portal.unnamed") : pin.name();
-            gui.text(gui.fit(label, textWidth), ix + 10, ry + 6, theme.titleColor());
+            gui.text(gui.fit(label, textWidth), ix + 10, ry + 6, theme.textPrimary());
             String where = text("mneme.portal.pin.where", coordinates(pin.overworld()), coordinates(pin.nether()));
             gui.text(gui.fit(where, textWidth), ix + 10, ry + 19, theme.textSecondary());
             if (gui.switchRow(id + "#s", ix + width - ROW - 12 - toggleWidth, ry + 7, toggleWidth, ROW, "",

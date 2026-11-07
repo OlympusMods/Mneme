@@ -79,7 +79,7 @@ final class CalculatorPage {
             fade.push();
             fade.translate(ix + 12, y + 8);
             fade.scale(1.5f, 1.5f);
-            gui.text(shown, 0, 0, valid ? theme.titleColor() : theme.textDisabled());
+            gui.text(shown, 0, 0, valid ? theme.textPrimary() : theme.textDisabled());
             fade.pop();
             gui.text(gui.fit(detail, iw - 24), ix + 12, y + 30, valid ? theme.textSecondary() : theme.danger());
         }
@@ -119,7 +119,7 @@ final class CalculatorPage {
             if (!breakdown.isEmpty()) {
                 result += "  (" + breakdown + ")";
             }
-            gui.right(gui.fit(result, width / 2), ix + width - 8, gui.textY(ry, ENTRY), theme.titleColor());
+            gui.right(gui.fit(result, width / 2), ix + width - 8, gui.textY(ry, ENTRY), theme.textPrimary());
             gui.text(gui.fit(entry.expression(), width / 2 - 16), ix + 8, gui.textY(ry, ENTRY), theme.textSecondary());
             ry += ENTRY + 2;
         }

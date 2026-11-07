@@ -129,7 +129,7 @@ final class NotesPage {
                 open(note);
             }
             String title = note.title().isBlank() ? text("mneme.notes.untitled") : note.title();
-            gui.text(gui.fit(title, width - 24), ix + 12, ry + 5, theme.titleColor());
+            gui.text(gui.fit(title, width - 24), ix + 12, ry + 5, theme.textPrimary());
             gui.text(gui.fit(preview(note), width - 24), ix + 12, ry + 17, theme.textSecondary());
             if (note.kind() == NoteKind.CHECKLIST) {
                 String progress = text("mneme.notes.progress", note.doneCount(), note.items().size());
