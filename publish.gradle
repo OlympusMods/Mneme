@@ -11,7 +11,7 @@ def info = project.ext.mnemePublish
 
 // Filled in by init.py. A platform whose id is still TEMPLATE_* is skipped, so nothing is ever uploaded by accident.
 def modrinthId = 'rPnmQlZV'
-def curseforgeId = 'TEMPLATE_CURSEFORGE_ID'
+def curseforgeId = '1799216'
 def modrinthReady = !modrinthId.startsWith('TEMPLATE_')
 def curseforgeReady = !curseforgeId.startsWith('TEMPLATE_')
 
